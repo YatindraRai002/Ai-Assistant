@@ -24,6 +24,14 @@ export interface AIResponse {
   suggestedActions?: string[];
 }
 
+interface RagResponse {
+  answer: string;
+  escalate: boolean;
+  reason: string | null;
+  sources: Array<{ n: number; title: string; page: number; version?: string | null }>;
+  top_score: number;
+}
+
 export class AIService {
   private openai: OpenAI;
   private ragService: RAGService;
@@ -63,6 +71,17 @@ export class AIService {
   async processMessage(data: ProcessMessageData): Promise<AIResponse> {
     try {
       logger.info(`Processing message: ${data.content.substring(0, 100)}...`);
+
+      const ragResponse = await this.askRagService(data);
+      if (ragResponse) {
+        return {
+          content: ragResponse.answer,
+          confidence: ragResponse.top_score,
+          source: ragResponse.sources.length ? 'rag' : 'rag_escalation',
+          isEscalated: ragResponse.escalate,
+          suggestedActions: ragResponse.escalate ? ['Contact staff', 'Schedule meeting'] : undefined
+        };
+      }
 
       // Handle voice messages
       if (data.type === 'voice') {
@@ -137,6 +156,29 @@ export class AIService {
         source: 'fallback',
         isEscalated: false
       };
+    }
+  }
+
+  private async askRagService(data: ProcessMessageData): Promise<RagResponse | null> {
+    const ragUrl = process.env.RAG_SERVICE_URL;
+    if (!ragUrl || data.type !== 'text') return null;
+
+    try {
+      const response = await fetch(`${ragUrl.replace(/\/$/, '')}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenant_id: data.institutionId, question: data.content })
+      });
+
+      if (!response.ok) {
+        logger.warn(`RAG service returned HTTP ${response.status}`);
+        return null;
+      }
+
+      return await response.json() as RagResponse;
+    } catch (error) {
+      logger.warn('RAG service unavailable; using the existing fallback path', error);
+      return null;
     }
   }
 

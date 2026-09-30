@@ -557,8 +557,12 @@ export class UploadController {
           }
         });
 
-        // Process with RAG service
-        await this.ragService.processDocument(documentId);
+        // Keep the local record updated, then index PDFs in the Python RAG service when configured.
+        if (process.env.RAG_SERVICE_URL && document.mimeType === 'application/pdf') {
+          await this.ingestIntoRag(document);
+        } else {
+          await this.ragService.processDocument(documentId);
+        }
 
         logger.info(`Document processed successfully: ${documentId}`);
 
@@ -577,6 +581,27 @@ export class UploadController {
 
     } catch (error) {
       logger.error(`Error in async document processing ${documentId}:`, error);
+    }
+  }
+
+  private async ingestIntoRag(document: {
+    filePath: string;
+    fileName: string;
+    title: string;
+    institutionId: string;
+  }): Promise<void> {
+    const ragUrl = process.env.RAG_SERVICE_URL?.replace(/\/$/, '');
+    if (!ragUrl) return;
+
+    const form = new FormData();
+    const file = await fs.readFile(document.filePath);
+    form.append('tenant_id', document.institutionId);
+    form.append('title', document.title || document.fileName);
+    form.append('file', new Blob([file], { type: 'application/pdf' }), document.fileName);
+
+    const response = await fetch(`${ragUrl}/ingest`, { method: 'POST', body: form });
+    if (!response.ok) {
+      throw new Error(`RAG ingestion failed with HTTP ${response.status}`);
     }
   }
 

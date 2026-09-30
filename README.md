@@ -17,7 +17,7 @@ A personal project exploring multilingual AI, document-grounded answers, and hum
 | Tool calling and structured data | 📋 Planned | Fees, application status, scheduling, and staff handoff tools |
 | Voice, WhatsApp, and production hardening | 📋 Planned | Concrete provider selection, DPDP controls, observability, and deployment work remain |
 
-The RAG implementation lives in [`ai-services/Rag/`](ai-services/Rag/). The capitalized directory name is retained for the current workspace; use a case-sensitive filesystem-safe rename to `rag/` before publishing if you want the README path and conventional Python layout to match exactly.
+The RAG implementation lives in [`ai-services/rag/`](ai-services/rag/).
 
 ## 🎯 Problem Solved
 
@@ -148,7 +148,7 @@ academic-ai-assistant/
 │   │   └── types/           # TypeScript types
 │   └── tests/               # Backend tests
 ├── ai-services/             # AI/ML services
-│   └── Rag/                 # Python RAG vertical slice
+│   └── rag/                 # Python RAG vertical slice
 ├── database/                # Database schemas and migrations
 ├── docker/                  # Docker configurations
 ├── docs/                    # Documentation
@@ -175,10 +175,10 @@ academic-ai-assistant/
 
 ### RAG service
 
-The Python service is documented in [`ai-services/Rag/README.md`](ai-services/Rag/README.md).
+The Python service is documented in [`ai-services/rag/README.md`](ai-services/rag/README.md).
 
 ```bash
-cd ai-services/Rag
+cd ai-services/rag
 pip install -r requirements.txt
 python -c "from db import init_db; init_db()"
 uvicorn api:app --port 8001
@@ -189,6 +189,8 @@ uvicorn api:app --port 8001
 - `GET /health` checks service availability, but database connectivity is initialized during FastAPI startup.
 
 The API currently trusts the submitted `tenant_id`. Resolve it from the authenticated Node/JWT request before exposing this service outside local development.
+
+When `RAG_SERVICE_URL` is set, the Node chat path forwards text questions to `/chat`, and PDF uploads are forwarded to `/ingest`. Docker Compose starts the service at `http://rag-service:8001`; local Node development uses `http://localhost:8001`.
 
 ### Authentication
 - JWT-based authentication

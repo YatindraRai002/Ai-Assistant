@@ -1,5 +1,7 @@
 # RAG service (ai-services/rag)
 
+This is the first working vertical slice: PDF ingestion, hybrid retrieval, reranking, cited answers, refusal, and escalation. The Node backend forwards requests here when `RAG_SERVICE_URL` is configured.
+
 ```bash
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=...            # or edit call_llm() in answer.py

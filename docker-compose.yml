@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg16
     container_name: academic-ai-postgres
     environment:
       POSTGRES_DB: academic_ai_db
@@ -52,6 +50,7 @@ services:
       JWT_SECRET: your-super-secret-jwt-key
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY}
+      RAG_SERVICE_URL: http://rag-service:8001
     ports:
       - "5000:5000"
     depends_on:
@@ -61,6 +60,29 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/uploads:/app/uploads
+    networks:
+      - academic-ai-network
+    restart: unless-stopped
+
+  # Python RAG vertical slice
+  rag-service:
+    build:
+      context: ./ai-services/rag
+      dockerfile: Dockerfile
+    container_name: academic-ai-rag
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres123@postgres:5432/academic_ai_db
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - academic-ai-network
     restart: unless-stopped
