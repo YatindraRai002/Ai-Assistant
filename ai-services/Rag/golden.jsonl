@@ -1,0 +1,4 @@
+{"tenant_id":"demo-college","lang":"en","question":"What is the first year B.Tech tuition fee?","must_contain":["REPLACE_WITH_REAL_AMOUNT"],"should_refuse":false}
+{"tenant_id":"demo-college","lang":"hi","question":"बी.टेक प्रथम वर्ष की फीस कितनी है?","must_contain":["REPLACE_WITH_REAL_AMOUNT"],"should_refuse":false}
+{"tenant_id":"demo-college","lang":"en","question":"What is the last date to apply for the merit scholarship?","must_contain":["REPLACE_WITH_REAL_DATE"],"should_refuse":false}
+{"tenant_id":"demo-college","lang":"en","question":"Who won the cricket world cup in 2011?","must_contain":[],"should_refuse":true}

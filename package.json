@@ -1,0 +1,58 @@
+{
+  "name": "academic-ai-assistant",
+  "version": "1.0.0",
+  "description": "24/7 multilingual AI-powered conversational assistant for academic institutions",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:ai": "cd ai-services && npm run dev",
+    "build": "npm run build:frontend && npm run build:backend && npm run build:ai",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && npm run build",
+    "build:ai": "cd ai-services && npm run build",
+    "start": "concurrently \"npm run start:frontend\" \"npm run start:backend\" \"npm run start:ai\"",
+    "start:frontend": "cd frontend && npm start",
+    "start:backend": "cd backend && npm start",
+    "start:ai": "cd ai-services && npm start",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install && cd ../ai-services && npm install",
+    "setup": "npm run install:all && npm run setup:env && npm run setup:db",
+    "setup:env": "cp env.example .env && echo 'Please update .env file with your configuration'",
+    "setup:db": "cd backend && npm run migrate",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "cd frontend && npm test",
+    "test:backend": "cd backend && npm test",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:fix": "npm run lint:fix:frontend && npm run lint:fix:backend",
+    "lint:fix:frontend": "cd frontend && npm run lint:fix",
+    "lint:fix:backend": "cd backend && npm run lint:fix",
+    "clean": "npm run clean:frontend && npm run clean:backend && npm run clean:ai",
+    "clean:frontend": "cd frontend && rm -rf .next node_modules",
+    "clean:backend": "cd backend && rm -rf dist node_modules",
+    "clean:ai": "cd ai-services && rm -rf dist node_modules",
+    "type-check": "npm run type-check:frontend && npm run type-check:backend",
+    "type-check:frontend": "cd frontend && npm run type-check",
+    "type-check:backend": "cd backend && npm run type-check"
+  },
+  "keywords": [
+    "ai",
+    "chatbot",
+    "education",
+    "multilingual",
+    "academic",
+    "assistant"
+  ],
+  "author": "Academic AI Assistant Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
+

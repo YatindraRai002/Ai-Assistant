@@ -1,0 +1,329 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Institution {
+  id          String   @id @default(cuid())
+  name        String
+  domain      String   @unique
+  email       String   @unique
+  phone       String?
+  address     String?
+  website     String?
+  logo        String?
+  description String?
+  
+  // Settings
+  settings    Json     @default("{}")
+  isActive    Boolean  @default(true)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  users       User[]
+  chatSessions ChatSession[]
+  documents   Document[]
+  faqs        FAQ[]
+  staff       Staff[]
+  
+  @@map("institutions")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  password       String
+  firstName      String
+  lastName       String
+  phone          String?
+  role           UserRole @default(STUDENT)
+  isActive       Boolean  @default(true)
+  lastLoginAt    DateTime?
+  
+  // Institution relation
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  // Relations
+  chatSessions   ChatSession[]
+  messages       Message[]
+  
+  @@map("users")
+}
+
+model Staff {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  password       String
+  firstName      String
+  lastName       String
+  phone          String?
+  role           StaffRole @default(SUPPORT)
+  isActive       Boolean  @default(true)
+  isOnline       Boolean  @default(false)
+  lastActiveAt   DateTime?
+  
+  // Institution relation
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  // Relations
+  escalatedChats ChatSession[]
+  messages       Message[]
+  
+  @@map("staff")
+}
+
+model ChatSession {
+  id             String        @id @default(cuid())
+  sessionId      String        @unique
+  status         SessionStatus @default(ACTIVE)
+  language       String        @default("en")
+  
+  // User information
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail      String?
+  userName       String?
+  
+  // Institution relation
+  institutionId  String
+  institution    Institution   @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  // Staff assignment (for escalated chats)
+  assignedStaffId String?
+  assignedStaff   Staff?       @relation(fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  
+  // Metadata
+  metadata       Json          @default("{}")
+  userAgent      String?
+  ipAddress      String?
+  
+  // Timestamps
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  lastMessageAt  DateTime?
+  
+  // Relations
+  messages       Message[]
+  
+  @@map("chat_sessions")
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  content        String
+  type           MessageType @default(TEXT)
+  sender         MessageSender
+  status         MessageStatus @default(SENT)
+  
+  // Language and translation
+  language       String      @default("en")
+  originalContent String?
+  translatedContent String?
+  
+  // Media files
+  audioUrl       String?
+  fileUrl        String?
+  fileName       String?
+  fileSize       Int?
+  
+  // AI metadata
+  confidence     Float?
+  source         String?
+  isEscalated    Boolean     @default(false)
+  
+  // Relations
+  sessionId      String
+  session        ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  
+  userId         String?
+  user           User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  staffId        String?
+  staff          Staff?      @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  
+  // Timestamps
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  @@map("messages")
+}
+
+model Document {
+  id             String      @id @default(cuid())
+  title          String
+  description    String?
+  fileName       String
+  filePath       String
+  fileSize       Int
+  mimeType       String
+  language       String      @default("en")
+  
+  // Processing status
+  status         DocumentStatus @default(UPLOADED)
+  processedAt    DateTime?
+  errorMessage   String?
+  
+  // Content extraction
+  extractedText  String?
+  summary        String?
+  keywords       String[]
+  
+  // AI embeddings
+  embeddings     Float[]
+  
+  // Institution relation
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  @@map("documents")
+}
+
+model FAQ {
+  id             String      @id @default(cuid())
+  question       String
+  answer         String
+  category       String?
+  language       String      @default("en")
+  priority       Int         @default(0)
+  isActive       Boolean     @default(true)
+  
+  // AI metadata
+  embeddings     Float[]
+  keywords       String[]
+  
+  // Institution relation
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  @@map("faqs")
+}
+
+model Analytics {
+  id             String      @id @default(cuid())
+  date           DateTime    @default(now())
+  institutionId  String
+  
+  // Metrics
+  totalQueries   Int         @default(0)
+  resolvedQueries Int        @default(0)
+  escalatedQueries Int       @default(0)
+  averageResponseTime Float   @default(0)
+  userSatisfaction Float     @default(0)
+  
+  // Language distribution
+  languageStats  Json        @default("{}")
+  
+  // Query categories
+  categoryStats  Json        @default("{}")
+  
+  // Timestamps
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  @@map("analytics")
+}
+
+model Notification {
+  id             String      @id @default(cuid())
+  type           NotificationType
+  title          String
+  message        String
+  isRead         Boolean     @default(false)
+  
+  // Recipient
+  userId         String?
+  staffId        String?
+  institutionId  String?
+  
+  // Metadata
+  metadata       Json        @default("{}")
+  
+  // Timestamps
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  @@map("notifications")
+}
+
+// Enums
+enum UserRole {
+  STUDENT
+  PARENT
+  ADMIN
+}
+
+enum StaffRole {
+  SUPPORT
+  ADMIN
+  MANAGER
+}
+
+enum SessionStatus {
+  ACTIVE
+  ESCALATED
+  CLOSED
+  ARCHIVED
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+  FILE
+  IMAGE
+}
+
+enum MessageSender {
+  USER
+  BOT
+  STAFF
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum NotificationType {
+  CHAT_ESCALATION
+  SYSTEM_UPDATE
+  MAINTENANCE
+  SECURITY_ALERT
+}
+
